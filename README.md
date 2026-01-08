@@ -238,25 +238,63 @@ kind delete cluster --name cicd-cluster
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────┐
-│         Local Machine (Host)            │
-│  ┌───────────────────────────────────┐  │
-│  │  Kind Cluster (Docker Container)  │  │
-│  │                                   │  │
-│  │  ┌─────────────┐  ┌────────────┐ │  │
-│  │  │   ArgoCD    │  │  GitHub    │ │  │
-│  │  │  (GitOps)   │  │  Actions   │ │  │
-│  │  │             │  │  Runners   │ │  │
-│  │  └─────────────┘  └────────────┘ │  │
-│  │                                   │  │
-│  │  ┌────────────────────────────┐  │  │
-│  │  │   Your Applications        │  │  │
-│  │  └────────────────────────────┘  │  │
-│  └───────────────────────────────────┘  │
-└─────────────────────────────────────────┘
-         ↕                    ↕
-    GitHub Repos         CI/CD Pipelines
+```mermaid
+graph TB
+    subgraph "Local Machine (Host)"
+        Browser([Access via Browser])
+        
+        subgraph "Kind Cluster (cicd-cluster)"
+            Gateway[Istio Ingress Gateway]
+            
+            subgraph "Monitoring Namespace"
+                Grafana[Grafana]
+                Prometheus[Prometheus]
+                Loki[Loki]
+                Promtail[Promtail]
+            end
+            
+            subgraph "Argo Namespace"
+                ArgoCD[ArgoCD]
+            end
+
+            subgraph "Rollouts Namespace"
+                Rollouts[Argo Rollouts]
+                RolloutDash[Rollouts Dashboard]
+            end
+            
+            subgraph "GitHub Runners"
+                ARC[GitHub Actions Runners]
+            end
+            
+            subgraph "Apps"
+                App[Sample App]
+            end
+        end
+    end
+
+    %% Routing
+    Browser -->|80 /monitoring| Gateway
+    Browser -->|80 /rollouts| Gateway
+    Browser -->|30080| ArgoCD
+    
+    Gateway --> Grafana
+    Gateway --> RolloutDash
+    Gateway --> App
+    
+    %% Monitoring Flow
+    Prometheus -.->|Scrapes| App
+    Promtail -.->|Collects Logs| App
+    Promtail -.-> Loki
+    Grafana -->|Queries| Prometheus
+    Grafana -->|Queries| Loki
+    
+    %% GitOps Flow
+    ArgoCD -->|Deploys| App
+    ArgoCD -->|Manages| Rollouts
+    
+    %% External Connections
+    ARC <--> GitHub[(GitHub Actions)]
+    ArgoCD <--> GitHub
 ```
 
 ## CI/CD Workflow Example
