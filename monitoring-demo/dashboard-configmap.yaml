@@ -110,6 +110,30 @@ data:
             "align": false,
             "alignLevel": null
           }
+        },
+        {
+          "datasource": "Loki",
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 0,
+            "y": 9
+          },
+          "id": 3,
+          "options": {
+            "showLabels": false,
+            "showTime": true,
+            "sortOrder": "Descending",
+            "wrapLogLines": false
+          },
+          "targets": [
+            {
+              "expr": "{app=\"prometheus-example-app\"}",
+              "refId": "A"
+            }
+          ],
+          "title": "Application Logs",
+          "type": "logs"
         }
       ],
       "refresh": "5s",
